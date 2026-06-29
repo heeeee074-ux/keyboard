@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아이들을 위한 신나는 키보드 연습</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --keyboard-border: #81d4fa; /* 기본 하늘색 테두리 */
+            --key-text-color: #000000;
+            --input-bg: #ffffff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+            background-color: var(--bg-color);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* 상단 1/3 영역 : 제목 및 입력창 */
+        .top-section {
+            height: 33.33vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            background-color: #e3f2fd;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        #app-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1976d2;
+            margin: 0;
+        }
+
+        .settings-btn {
+            background-color: #ffb74d;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+
+        .settings-btn:active {
+            transform: scale(0.95);
+        }
+
+        .input-display-area {
+            flex: 1;
+            background-color: var(--input-bg);
+            border-radius: 15px;
+            border: 3px solid var(--keyboard-border);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        #target-word {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        /* 실제 입력을 받는 숨겨진 input (운영체제의 한글 조합을 자연스럽게 사용하기 위함) */
+        #user-input {
+            width: 80%;
+            font-size: 36px;
+            text-align: center;
+            border: none;
+            border-bottom: 3px dashed #ccc;
+            outline: none;
+            background: transparent;
+            color: #1976d2;
+            font-family: inherit;
+        }
+
+        /* 하단 2/3 영역 : 키보드 */
+        .bottom-section {
+            height: 66.67vh;
+            background-color: #ffffff;
+            padding: 15px;
+            box-sizing: border-box;
+            border-top: 5px solid var(--keyboard-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            max-width: 1200px;
+            height: 100%;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .key {
+            flex: 1;
+            background-color: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--key-text-color);
+            cursor: pointer;
+            box-shadow: 0 5px 0 #d0d0d0;
+            transition: all 0.05s;
+            position: relative;
+        }
+
+        .key:active, .key.pressed {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #d0d0d0;
+            background-color: #fff9c4; /* 눌렸을 때 노란색으로 변경 */
+            border-color: #fbc02d;
+            color: #f57f17;
+        }
+
+        .key-wide { flex: 1.5; font-size: 20px;}
+        .key-space { flex: 5; }
+
+        .lang-kr { display: block; }
+        .lang-en { display: none; }
+
+        /* 설정 모달창 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .modal h2 { margin: 0; color: #333; text-align: center; }
+        
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-group label { font-weight: bold; color: #555; }
+        .setting-group input[type="text"], .setting-group select {
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .close-btn {
+            padding: 12px;
+            background-color: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .close-btn:hover { background-color: #1565c0; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="top-section">
+        <div class="header">
+            <h1 id="app-title">아이들을 위한 신나는 키보드 연습</h1>
+            <button class="settings-btn" onclick="openSettings()">⚙️</button>
+        </div>
+        <div class="input-display-area" onclick="focusInput()">
+            <div id="target-word">가방</div>
+            <input type="text" id="user-input" placeholder="여기를 클릭하고 글자를 쳐보세요!" autocomplete="off">
+        </div>
+    </div>
+
+    <div class="bottom-section">
+        <div class="keyboard" id="keyboard">
+            </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+    <div class="modal">
+        <h2>설정</h2>
+        
+        <div class="setting-group">
+            <label>1. 프로그램 제목 바꾸기</label>
+            <input type="text" id="title-input" value="아이들을 위한 신나는 키보드 연습">
+        </div>
+
+        <div class="setting-group">
+            <label>2. 글자 창 배경색</label>
+            <select id="bg-select">
+                <option value="#ffffff">흰색</option>
+                <option value="#333333">검은색</option>
+                <option value="#f5f5dc">베이지색</option>
+            </select>
+        </div>
+
+        <div class="setting-group">
+            <label>3. 키보드 테두리 & 글자색 (파스텔)</label>
+            <select id="theme-select">
+                <option value="#81d4fa,#000000">파스텔 하늘 (기본)</option>
+                <option value="#aed581,#1b5e20">파스텔 연두</option>
+                <option value="#f48fb1,#880e4f">파스텔 분홍</option>
+                <option value="#ce93d8,#4a148c">파스텔 보라</option>
+                <option value="#ffcc80,#e65100">파스텔 주황</option>
+            </select>
+        </div>
+
+        <button class="close-btn" onclick="saveSettings()">저장하고 닫기</button>
+    </div>
+</div>
+
+<script>
+    let isKorean = true;
+    const wordsKR = ["가방", "나비", "다람쥐", "라디오", "마술사", "바나나", "사과", "아이스크림", "자전거", "차표", "카메라", "타조", "파인애플", "하마"];
+    const wordsEN = ["APPLE", "BANANA", "CAT", "DOG", "ELEPHANT", "FROG", "GRAPE", "HOUSE", "ICE", "JUICE"];
+
+    // 실제 키보드 레이아웃 데이터 (code: 물리키코드, kr: 한글, en: 영어)
+    const keyboardLayout = [
+        [
+            { code: 'Digit1', kr: '1', en: '1' }, { code: 'Digit2', kr: '2', en: '2' }, { code: 'Digit3', kr: '3', en: '3' }, { code: 'Digit4', kr: '4', en: '4' }, { code: 'Digit5', kr: '5', en: '5' },
+            { code: 'Digit6', kr: '6', en: '6' }, { code: 'Digit7', kr: '7', en: '7' }, { code: 'Digit8', kr: '8', en: '8' }, { code: 'Digit9', kr: '9', en: '9' }, { code: 'Digit0', kr: '0', en: '0' },
+            { code: 'Minus', kr: '-', en: '-' }, { code: 'Backspace', kr: '지우기', en: 'Back', wide: true }
+        ],
+        [
+            { code: 'KeyQ', kr: 'ㅂ', en: 'Q' }, { code: 'KeyW', kr: 'ㅈ', en: 'W' }, { code: 'KeyE', kr: 'ㄷ', en: 'E' }, { code: 'KeyR', kr: 'ㄱ', en: 'R' }, { code: 'KeyT', kr: 'ㅅ', en: 'T' },
+            { code: 'KeyY', kr: 'ㅛ', en: 'Y' }, { code: 'KeyU', kr: 'ㅕ', en: 'U' }, { code: 'KeyI', kr: 'ㅑ', en: 'I' }, { code: 'KeyO', kr: 'ㅐ', en: 'O' }, { code: 'KeyP', kr: 'ㅔ', en: 'P' }
+        ],
+        [
+            { code: 'KeyA', kr: 'ㅁ', en: 'A' }, { code: 'KeyS', kr: 'ㄴ', en: 'S' }, { code: 'KeyD', kr: 'ㅇ', en: 'D' }, { code: 'KeyF', kr: 'ㄹ', en: 'F' }, { code: 'KeyG', kr: 'ㅎ', en: 'G' },
+            { code: 'KeyH', kr: 'ㅗ', en: 'H' }, { code: 'KeyJ', kr: 'ㅓ', en: 'J' }, { code: 'KeyK', kr: 'ㅏ', en: 'K' }, { code: 'KeyL', kr: 'ㅣ', en: 'L' }, { code: 'Enter', kr: '엔터', en: 'Enter', wide: true }
+        ],
+        [
+            { code: 'KeyZ', kr: 'ㅋ', en: 'Z' }, { code: 'KeyX', kr: 'ㅌ', en: 'X' }, { code: 'KeyC', kr: 'ㅊ', en: 'C' }, { code: 'KeyV', kr: 'ㅍ', en: 'V' }, { code: 'KeyB', kr: 'ㅠ', en: 'B' },
+            { code: 'KeyN', kr: 'ㅜ', en: 'N' }, { code: 'KeyM', kr: 'ㅡ', en: 'M' }, { code: 'Comma', kr: ',', en: ',' }, { code: 'Period', kr: '.', en: '.' }
+        ],
+        [
+            { code: 'Lang', kr: '한/영', en: 'KOR/ENG', wide: true },
+            { code: 'Space', kr: '띄어쓰기', en: 'Space', space: true }
+        ]
+    ];
+
+    function initKeyboard() {
+        const kbContainer = document.getElementById('keyboard');
+        kbContainer.innerHTML = '';
+        
+        keyboardLayout.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'keyboard-row';
+            
+            row.forEach(keyData => {
+                const keyBtn = document.createElement('div');
+                keyBtn.className = 'key';
+                if (keyData.wide) keyBtn.classList.add('key-wide');
+                if (keyData.space) keyBtn.classList.add('key-space');
+                keyBtn.dataset.code = keyData.code;
+                
+                keyBtn.innerHTML = `
+                    <span class="lang-kr">${keyData.kr}</span>
+                    <span class="lang-en">${keyData.en}</span>
+                `;
+
+                // 가상 키보드 클릭 이벤트
+                keyBtn.addEventListener('mousedown', () => handleVirtualKeyPress(keyData.code, keyData.kr, keyData.en));
+                
+                rowDiv.appendChild(keyBtn);
+            });
+            kbContainer.appendChild(rowDiv);
+        });
+        updateLanguageDisplay();
+        setNewWord();
+        focusInput();
+    }
+
+    function handleVirtualKeyPress(code, kr, en) {
+        const inputField = document.getElementById('user-input');
+        
+        if (code === 'Lang') {
+            isKorean = !isKorean;
+            updateLanguageDisplay();
+            setNewWord();
+            inputField.value = ''; // 언어 변경 시 입력창 초기화
+            focusInput();
+            return;
+        }
+        
+        if (code === 'Backspace') {
+            inputField.value = inputField.value.slice(0, -1);
+            return;
+        }
+        
+        if (code === 'Space') {
+            inputField.value += ' ';
+            return;
+        }
+
+        if (code === 'Enter') {
+            if (inputField.value.trim() !== '') {
+                setNewWord();
+                inputField.value = '';
+            }
+            return;
+        }
+
+        // 마우스 클릭 시 단순 문자 추가 (실제 물리 키보드 사용을 권장)
+        inputField.value += (isKorean ? kr : en);
+        focusInput();
+    }
+
+    function updateLanguageDisplay() {
+        const krElements = document.querySelectorAll('.lang-kr');
+        const enElements = document.querySelectorAll('.lang-en');
+        
+        krElements.forEach(el => el.style.display = isKorean ? 'block' : 'none');
+        enElements.forEach(el => el.style.display = isKorean ? 'none' : 'block');
+    }
+
+    function setNewWord() {
+        const list = isKorean ? wordsKR : wordsEN;
+        const word = list[Math.floor(Math.random() * list.length)];
+        document.getElementById('target-word').innerText = word;
+    }
+
+    // 물리 키보드 연동 (누를 때 색상 변함)
+    document.addEventListener('keydown', (e) => {
+        const keyDiv = document.querySelector(`.key[data-code="${e.code}"]`);
+        if (keyDiv) keyDiv.classList.add('pressed');
+
+        // 엔터키 누르면 새 단어
+        if (e.code === 'Enter') {
+            const inputField = document.getElementById('user-input');
+            setNewWord();
+            inputField.value = '';
+        }
+    });
+
+    document.addEventListener('keyup', (e) => {
+        const keyDiv = document.querySelector(`.key[data-code="${e.code}"]`);
+        if (keyDiv) keyDiv.classList.remove('pressed');
+    });
+
+    function focusInput() {
+        document.getElementById('user-input').focus();
+    }
+
+    // 설정 모달 기능
+    function openSettings() {
+        document.getElementById('settings-modal').style.display = 'flex';
+    }
+
+    function saveSettings() {
+        // 제목 변경
+        const newTitle = document.getElementById('title-input').value;
+        document.getElementById('app-title').innerText = newTitle;
+        document.title = newTitle;
+
+        // 배경색 변경
+        const bgSelect = document.getElementById('bg-select');
+        const root = document.documentElement;
+        root.style.setProperty('--input-bg', bgSelect.value);
+        
+        // 배경색이 검정일 때 글자색 반전
+        if(bgSelect.value === '#333333') {
+            document.getElementById('target-word').style.color = '#ffffff';
+            document.getElementById('user-input').style.color = '#64b5f6';
+        } else {
+            document.getElementById('target-word').style.color = '#333333';
+            document.getElementById('user-input').style.color = '#1976d2';
+        }
+
+        // 테두리 & 키보드 글자색 변경
+        const themeVals = document.getElementById('theme-select').value.split(',');
+        root.style.setProperty('--keyboard-border', themeVals[0]);
+        root.style.setProperty('--key-text-color', themeVals[1]);
+
+        document.getElementById('settings-modal').style.display = 'none';
+        focusInput();
+    }
+
+    // 화면 클릭 시 항상 입력창에 포커스 유지
+    document.body.addEventListener('click', (e) => {
+        if (!e.target.closest('.modal') && !e.target.closest('.settings-btn')) {
+            focusInput();
+        }
+    });
+
+    // 초기화 실행
+    window.onload = initKeyboard;
+</script>
+
+</body>
+</html>
